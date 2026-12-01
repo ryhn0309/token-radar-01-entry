@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols, ranked by fitted value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div>
+      <p class="eyebrow">Token radar · sealed snapshot <span id="as-of">—</span></p>
+      <h1>Pre-token protocols, ranked by fitted value</h1>
+      <p class="lede">Every protocol below has locked value and no token yet. The rank is an
+      expected value: what the protocol's token would be worth if it launched, times
+      how often protocols of its age have launched at all. Both halves are fitted
+      from this snapshot's own numbers — no protocol name is ever special-cased.</p>
+    </div>
+    <div class="masthead-card">
+      <p class="masthead-label">Model</p>
+      <p class="masthead-model" id="model-version">—</p>
+      <p class="masthead-note">Log-linear fit on the snapshot's trading comparables, tested
+      walk-forward and leave-one-out. The validation numbers are in the Method section.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="kpis" id="kpis" aria-label="Model validation">
+    <div class="kpi"><p class="kpi-value" id="kpi-wf">—</p><p class="kpi-label">Walk-forward R²</p><p class="kpi-sub" id="kpi-wf-sub">fit before 2025, tested on 2025+</p></div>
+    <div class="kpi"><p class="kpi-value" id="kpi-loo">—</p><p class="kpi-label">Leave-one-out R²</p><p class="kpi-sub" id="kpi-loo-sub">refit without each comparable</p></div>
+    <div class="kpi"><p class="kpi-value" id="kpi-ape">—</p><p class="kpi-label">Median error</p><p class="kpi-sub">on market cap, held-out</p></div>
+    <div class="kpi"><p class="kpi-value" id="kpi-coverage">—</p><p class="kpi-label">Watchlist covered</p><p class="kpi-sub" id="kpi-coverage-sub">of 40 watched slugs</p></div>
+    <div class="kpi"><p class="kpi-value" id="kpi-board">—</p><p class="kpi-label">Rows on the board</p><p class="kpi-sub" id="kpi-board-sub">watchlist + early radar</p></div>
+    <div class="kpi"><p class="kpi-value" id="kpi-live">—</p><p class="kpi-label">Live tokens set aside</p><p class="kpi-sub">shown at market value, not ranked</p></div>
+  </section>
+
+  <section class="controls" aria-label="Board controls">
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button class="tab active" data-view="board" role="tab" aria-selected="true">Board</button>
+      <button class="tab" data-view="live" role="tab" aria-selected="false">Live tokens</button>
+      <button class="tab" data-view="excluded" role="tab" aria-selected="false">Excluded</button>
+    </div>
+    <div class="filters">
+      <label>Search <input id="search" type="search" placeholder="name or slug" autocomplete="off"></label>
+      <label>Category
+        <select id="category"><option value="">All categories</option></select>
+      </label>
+      <label>Sort
+        <select id="sort">
+          <option value="value">Implied value ↓</option>
+          <option value="tvl">TVL ↓</option>
+          <option value="odds">Launch odds ↓</option>
+          <option value="multiple">Fitted multiple ↓</option>
+          <option value="growth">7-day growth ↓</option>
+          <option value="age">Age ↓</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <section class="board-wrap">
+    <table id="board-table">
+      <thead><tr id="board-head"></tr></thead>
+      <tbody id="board-body"></tbody>
+    </table>
+    <p class="count" id="count">—</p>
+  </section>
+
+  <section class="detail" id="detail" hidden>
+    <div class="detail-head">
+      <div>
+        <p class="eyebrow">Protocol detail</p>
+        <h2 id="detail-name">—</h2>
+        <p class="detail-sub" id="detail-meta">—</p>
+      </div>
+      <button id="detail-close" type="button">Close</button>
+    </div>
+    <div class="detail-grid">
+      <div>
+        <h3>Why it ranks here</h3>
+        <dl class="facts" id="detail-facts"></dl>
+      </div>
+      <div>
+        <h3>Farm plan — six steps</h3>
+        <ol class="steps" id="detail-steps"></ol>
+        <p class="fine">The plan says what to do and what it costs. It promises no yield and no
+        airdrop: whether a token launches, and what it is worth, is the protocol's to decide.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="method" id="method">
+    <h2>How the model works</h2>
+    <div class="method-grid">
+      <div>
+        <h3>The fit</h3>
+        <p>On the protocols that already trade, the entry fits
+        <code>log(market cap / TVL)</code> by ordinary least squares on two terms: the
+        protocol's size (log<sub>10</sub> of TVL) and its 7-day TVL growth, clamped to
+        −60…+120%. The target is winsorised to [−3.5, 2.5] so five extreme multiples
+        (one reaches 400×) do not drag the fit. The fitted multiple is clamped to
+        [0.01, 5] before it prices anything.</p>
+        <p>Two terms were tried and <strong>dropped</strong>: the protocol's age and how many
+        chains it runs on. Both scored below zero on the walk-forward test — worse than
+        no term at all — so they are out of the model, not in it.</p>
+        <p>The growth term's sign is negative in every specification: fast recent TVL
+        growth associates with <em>lower</em> multiples, because growth inflates TVL
+        faster than the market reprices the token. The model keeps the sign the data
+        gives it.</p>
+      </div>
+      <div>
+        <h3>The odds</h3>
+        <p>Launch odds are the snapshot's own record: the share of its protocols of the
+        same age that already trade. Older protocols launch more often; protocols of
+        unknown age launch at their subgroup's own rate.</p>
+        <table class="odds" id="odds-table">
+          <thead><tr><th>Age</th><th>Protocols</th><th>Tokenised</th><th>Odds</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="fine">Odds are a record of what happened, not a forecast of what will happen
+        to any one protocol.</p>
+      </div>
+      <div>
+        <h3>What the board does not claim</h3>
+        <ul>
+          <li>No yield or APY is invented anywhere: the snapshot carries no farm data.</li>
+          <li>Wrapped, staked and bridged products of tokens that already trade — WBTC,
+          Binance staked ETH, USDT0 and the like — are excluded from the board and listed
+          under Excluded, with the reason, as are centralised exchanges and versioned
+          pools of another protocol.</li>
+          <li>Live tokens are shown at their market cap, never mixed into the ranked board.</li>
+          <li>The fits are weak in absolute terms — token multiples are noisy — and the
+          validation numbers above say so instead of hiding it.</li>
+          <li>The watchlist is a floor, not the whole universe: the board also ranks the
+          20 clean above-floor protocols the list leaves out — Sentora Curator, Defi Saver
+          Asset Management and Polymarket International among them.</li>
+          <li>Every protocol on the watchlist is on the board, and every one of the 758
+          protocols in the snapshot is accounted for: board + live + excluded.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Token radar · model <span id="footer-model">—</span> · snapshot <span id="footer-asof">—</span> ·
+  source <span id="footer-source">—</span> · all figures from the sealed snapshot, nothing fetched live.</p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
